@@ -1,10 +1,12 @@
 package com.example.quanlychitieu;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -24,6 +26,7 @@ public class MainActivity extends AppCompatActivity {
 
     ArrayList<GiaoDich> dsGiaoDich;
     GiaoDichAdapter adapter;
+    ActivityResultLauncher<Intent> moManHinhThem;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,9 +48,29 @@ public class MainActivity extends AppCompatActivity {
 
         capNhatTongTien();
 
-        btnThemMoi.setOnClickListener(v ->
-                Toast.makeText(MainActivity.this, "Chức năng thêm đang phát triển", Toast.LENGTH_SHORT).show()
+        moManHinhThem = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        Intent data = result.getData();
+                        String ten = data.getStringExtra("tenKhoan");
+                        long tien = data.getLongExtra("soTien", 0);
+                        String loai = data.getStringExtra("loaiGD");
+                        String ngay = data.getStringExtra("ngayGD");
+
+                        int maMoi = dsGiaoDich.size() + 1;
+                        dsGiaoDich.add(0, new GiaoDich(maMoi, ten, tien, loai, ngay));
+                        adapter.notifyItemInserted(0);
+                        rvChiTieu.scrollToPosition(0);
+                        capNhatTongTien();
+                    }
+                }
         );
+
+        btnThemMoi.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ThemGiaoDichActivity.class);
+            moManHinhThem.launch(intent);
+        });
     }
 
     void TimDieuKhien() {
